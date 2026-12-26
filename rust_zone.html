@@ -1,0 +1,1229 @@
+<!DOCTYPE html>
+<html lang="ru" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RUST ZONE — Комплекс игровых серверов Rust</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <!-- Google Fonts: Inter & Russo One (для брутальных заголовков) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Russo+One&display=swap" rel="stylesheet">
+
+    <!-- Конфигурация Tailwind -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        rust: {
+                            bg: '#141517',
+                            surface: '#1c1e22',
+                            card: '#22252a',
+                            border: '#2e3239',
+                            accent: '#ce422b',
+                            accentHover: '#e04f36',
+                            muted: '#8c929d',
+                            sulfur: '#e5c158',
+                            charcoal: '#6b7280'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['"Russo One"', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Дополнительные стили для индустриальной эстетики и анимаций -->
+    <style>
+        body {
+            background-color: #141517;
+            color: #e5e7eb;
+            overflow-x: hidden;
+        }
+
+        /* Текстура легкого индустриального шума и сетки на фоне */
+        .bg-industrial-grid {
+            background-image: 
+                radial-gradient(circle at 50% 0%, rgba(206, 66, 43, 0.16) 0%, rgba(20, 21, 23, 0) 60%),
+                linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+            background-size: 100% 100%, 40px 40px, 40px 40px;
+        }
+
+        /* Эффект свечения для акцентных кнопок */
+        .btn-rust-glow {
+            box-shadow: 0 0 18px rgba(206, 66, 43, 0.35);
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .btn-rust-glow:hover {
+            box-shadow: 0 0 28px rgba(206, 66, 43, 0.6);
+            transform: translateY(-1px);
+        }
+
+        /* Кастомный скроллбар */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #141517;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #2e3239;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #ce422b;
+        }
+
+        /* Анимация пульсации индикатора онлайна */
+        @keyframes pulse-green {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7); }
+            50% { box-shadow: 0 0 0 6px rgba(34, 197, 94, 0); }
+        }
+        .online-dot {
+            animation: pulse-green 2s infinite;
+        }
+
+        /* Плавное открытие аккордеона */
+        .accordion-content {
+            transition: max-height 0.3s ease-out, opacity 0.3s ease-out;
+            max-height: 0;
+            opacity: 0;
+            overflow: hidden;
+        }
+        .accordion-item.active .accordion-content {
+            max-height: 500px;
+            opacity: 1;
+        }
+        .accordion-item.active .accordion-icon {
+            transform: rotate(180deg);
+            color: #ce422b;
+        }
+    </style>
+</head>
+<body class="bg-rust-bg text-gray-200 font-sans antialiased selection:bg-rust-accent selection:text-white">
+
+    <!-- ==================== УВЕДОМЛЕНИЯ (TOAST) ==================== -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-3 pointer-events-none"></div>
+
+    <!-- ==================== НАВИГАЦИЯ (ШАПКА) ==================== -->
+    <header class="fixed top-0 left-0 right-0 z-40 bg-rust-bg/90 backdrop-blur-md border-b border-rust-border">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16 sm:h-20">
+                <!-- Логотип -->
+                <a href="#hero" class="flex items-center gap-3 group">
+                    <div class="w-10 h-10 rounded-lg bg-rust-accent flex items-center justify-center shadow-lg group-hover:bg-rust-accentHover transition-colors">
+                        <i class="fa-solid fa-radiation text-white text-xl"></i>
+                    </div>
+                    <div>
+                        <span class="font-display text-xl sm:text-2xl tracking-wider text-white block leading-none">RUST <span class="text-rust-accent">ZONE</span></span>
+                        <span class="text-[10px] uppercase tracking-[0.2em] text-rust-muted font-semibold">Survival Network</span>
+                    </div>
+                </a>
+
+                <!-- Десктопное меню -->
+                <nav class="hidden md:flex items-center gap-7 text-sm font-medium text-gray-300">
+                    <a href="#hero" class="hover:text-rust-accent transition-colors">Главная</a>
+                    <a href="#servers" class="hover:text-rust-accent transition-colors">Серверы</a>
+                    <a href="#calculator" class="hover:text-rust-accent transition-colors flex items-center gap-1.5">
+                        <i class="fa-solid fa-bomb text-rust-accent text-xs"></i> Калькулятор рейдов
+                    </a>
+                    <a href="#shop" class="hover:text-rust-accent transition-colors">Магазин</a>
+                    <a href="#rules" class="hover:text-rust-accent transition-colors">Правила</a>
+                </nav>
+
+                <!-- Кнопка «Играть» и мобильное меню -->
+                <div class="flex items-center gap-3">
+                    <a href="#servers" class="hidden sm:inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-rust-accent hover:bg-rust-accentHover text-white font-semibold text-sm btn-rust-glow">
+                        <i class="fa-solid fa-play text-xs"></i>
+                        Играть
+                    </a>
+                    <button id="mobile-menu-btn" aria-label="Открыть меню" class="md:hidden p-2.5 rounded-lg bg-rust-surface border border-rust-border text-gray-300 hover:text-white">
+                        <i class="fa-solid fa-bars text-lg"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Мобильное выпадающее меню -->
+        <div id="mobile-menu" class="hidden md:hidden bg-rust-surface border-b border-rust-border px-4 pt-2 pb-5 space-y-2">
+            <a href="#hero" class="mobile-link block px-3 py-2.5 rounded-lg text-gray-200 hover:bg-rust-card hover:text-rust-accent font-medium">Главная</a>
+            <a href="#servers" class="mobile-link block px-3 py-2.5 rounded-lg text-gray-200 hover:bg-rust-card hover:text-rust-accent font-medium">Серверы</a>
+            <a href="#calculator" class="mobile-link block px-3 py-2.5 rounded-lg text-gray-200 hover:bg-rust-card hover:text-rust-accent font-medium">Калькулятор рейдов</a>
+            <a href="#shop" class="mobile-link block px-3 py-2.5 rounded-lg text-gray-200 hover:bg-rust-card hover:text-rust-accent font-medium">Магазин</a>
+            <a href="#rules" class="mobile-link block px-3 py-2.5 rounded-lg text-gray-200 hover:bg-rust-card hover:text-rust-accent font-medium">Правила</a>
+            <a href="#servers" class="mobile-link block text-center mt-3 px-4 py-3 rounded-lg bg-rust-accent text-white font-semibold">Начать играть</a>
+        </div>
+    </header>
+
+    <!-- ==================== ГЛАВНЫЙ ЭКРАН (HERO) ==================== -->
+    <section id="hero" class="relative pt-28 pb-20 sm:pt-36 sm:pb-28 bg-industrial-grid border-b border-rust-border overflow-hidden">
+        <!-- Декоративные элементы фона -->
+        <div class="absolute top-20 right-10 w-72 h-72 bg-rust-accent/10 rounded-full blur-3xl pointer-events-none"></div>
+        <div class="absolute bottom-10 left-10 w-64 h-64 bg-orange-600/5 rounded-full blur-3xl pointer-events-none"></div>
+
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+                
+                <!-- Левая колонка: Заголовок и описание -->
+                <div class="lg:col-span-7 space-y-6 text-center lg:text-left">
+                    <div class="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-rust-surface border border-rust-border text-xs sm:text-sm font-medium text-gray-300">
+                        <span class="w-2.5 h-2.5 rounded-full bg-green-500 online-dot"></span>
+                        <span>Общий онлайн: <strong class="text-white" id="hero-online-count">412 / 650</strong> игроков</span>
+                    </div>
+
+                    <h1 class="font-display text-4xl sm:text-5xl lg:text-6xl text-white tracking-wide leading-tight uppercase">
+                        Выживай. Рейди. <br>
+                        <span class="text-rust-accent">Доминируй</span> на острове.
+                    </h1>
+
+                    <p class="text-rust-muted text-base sm:text-lg max-w-2xl mx-auto lg:mx-0 leading-relaxed">
+                        <strong class="text-gray-200">RUST ZONE</strong> — это комплекс высокопроизводительных серверов Rust с мощной защитой от DDoS, активной администрацией, сбалансированной экономикой и стабильным FPS даже в масштабных рейдах.
+                    </p>
+
+                    <!-- Интерактивный блок подключения к главному серверу -->
+                    <div class="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center justify-center lg:justify-start gap-3">
+                        <div class="flex items-center justify-between bg-rust-surface border border-rust-border rounded-xl p-2 pl-4 gap-3 shadow-inner">
+                            <div class="text-left">
+                                <span class="text-[10px] uppercase tracking-wider text-rust-muted block font-semibold">Главный сервер X2 MAX3</span>
+                                <code class="text-sm sm:text-base font-mono text-white font-semibold select-all">connect play.rustzone.ru:28015</code>
+                            </div>
+                            <button onclick="copyIP('connect play.rustzone.ru:28015', 'X2 MAX3')" class="px-4 py-2.5 rounded-lg bg-rust-accent hover:bg-rust-accentHover text-white font-semibold text-xs sm:text-sm btn-rust-glow flex items-center gap-2 shrink-0">
+                                <i class="fa-regular fa-copy"></i>
+                                <span>Скопировать IP</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Быстрые преимущества -->
+                    <div class="grid grid-cols-3 gap-4 pt-4 max-w-lg mx-auto lg:mx-0 border-t border-rust-border/60">
+                        <div>
+                            <div class="text-xl sm:text-2xl font-display text-white">120+</div>
+                            <div class="text-xs text-rust-muted">Стабильный FPS</div>
+                        </div>
+                        <div>
+                            <div class="text-xl sm:text-2xl font-display text-white">24/7</div>
+                            <div class="text-xs text-rust-muted">Античит и модерация</div>
+                        </div>
+                        <div>
+                            <div class="text-xl sm:text-2xl font-display text-white">0%</div>
+                            <div class="text-xs text-rust-muted">Pay-to-Win баланса</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Правая колонка: Таймер до вайпа и статус главного сервера -->
+                <div class="lg:col-span-5">
+                    <div class="bg-rust-surface/90 backdrop-blur-sm border border-rust-border rounded-2xl p-6 sm:p-8 shadow-2xl relative overflow-hidden">
+                        <!-- Полоска акцента сверху -->
+                        <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-rust-accent via-orange-500 to-rust-accent"></div>
+
+                        <div class="flex items-center justify-between mb-6">
+                            <div>
+                                <span class="text-xs uppercase tracking-widest text-rust-accent font-bold">Следующий глобальный вайп</span>
+                                <h2 class="font-display text-xl text-white mt-1">ЧЕТВЕРГ • 16:00 МСК</h2>
+                            </div>
+                            <div class="w-12 h-12 rounded-xl bg-rust-card border border-rust-border flex items-center justify-center text-rust-accent">
+                                <i class="fa-solid fa-clock-rotate-left text-xl"></i>
+                            </div>
+                        </div>
+
+                        <!-- Живой таймер -->
+                        <div class="grid grid-cols-4 gap-2.5 sm:gap-3 mb-6">
+                            <div class="bg-rust-bg border border-rust-border rounded-xl p-3 text-center">
+                                <div id="timer-days" class="font-display text-2xl sm:text-3xl text-white">00</div>
+                                <div class="text-[11px] uppercase text-rust-muted mt-1">Дней</div>
+                            </div>
+                            <div class="bg-rust-bg border border-rust-border rounded-xl p-3 text-center">
+                                <div id="timer-hours" class="font-display text-2xl sm:text-3xl text-white">00</div>
+                                <div class="text-[11px] uppercase text-rust-muted mt-1">Часов</div>
+                            </div>
+                            <div class="bg-rust-bg border border-rust-border rounded-xl p-3 text-center">
+                                <div id="timer-minutes" class="font-display text-2xl sm:text-3xl text-white">00</div>
+                                <div class="text-[11px] uppercase text-rust-muted mt-1">Минут</div>
+                            </div>
+                            <div class="bg-rust-bg border border-rust-border rounded-xl p-3 text-center">
+                                <div id="timer-seconds" class="font-display text-2xl sm:text-3xl text-rust-accent">00</div>
+                                <div class="text-[11px] uppercase text-rust-muted mt-1">Секунд</div>
+                            </div>
+                        </div>
+
+                        <!-- Карточка мини-статуса -->
+                        <div class="bg-rust-card rounded-xl p-4 border border-rust-border space-y-3">
+                            <div class="flex items-center justify-between text-sm">
+                                <span class="text-rust-muted flex items-center gap-2">
+                                    <i class="fa-solid fa-map text-rust-accent"></i> Текущая карта:
+                                </span>
+                                <span class="font-semibold text-white">Procedural Map (4000)</span>
+                            </div>
+                            <div class="flex items-center justify-between text-sm">
+                                <span class="text-rust-muted flex items-center gap-2">
+                                    <i class="fa-solid fa-users text-rust-accent"></i> Онлайн X2 MAX3:
+                                </span>
+                                <span class="font-semibold text-green-400">184 / 250</span>
+                            </div>
+                            <div class="w-full bg-rust-bg rounded-full h-2 overflow-hidden">
+                                <div class="bg-gradient-to-r from-rust-accent to-orange-500 h-2 rounded-full" style="width: 73.6%"></div>
+                            </div>
+                        </div>
+
+                        <div class="mt-5 flex gap-3">
+                            <a href="#calculator" class="w-full py-3 px-4 rounded-xl bg-rust-card hover:bg-rust-border border border-rust-border text-center text-sm font-semibold text-white transition-colors flex items-center justify-center gap-2">
+                                <i class="fa-solid fa-calculator text-rust-accent"></i>
+                                Открыть калькулятор рейдов
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== МОНИТОРИНГ СЕРВЕРОВ ==================== -->
+    <section id="servers" class="py-20 bg-rust-bg border-b border-rust-border">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <!-- Заголовок секции -->
+            <div class="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-4">
+                <div>
+                    <span class="text-xs uppercase tracking-widest text-rust-accent font-bold">Мониторинг в реальном времени</span>
+                    <h2 class="font-display text-3xl sm:text-4xl text-white mt-1 uppercase">Наши серверы</h2>
+                </div>
+                <p class="text-rust-muted text-sm sm:text-base max-w-md">
+                    Выберите подходящий режим игры. Скопируйте IP-адрес и вставьте его в консоль игры (клавиша <kbd class="px-1.5 py-0.5 rounded bg-rust-card border border-rust-border text-gray-200 text-xs">F1</kbd>).
+                </p>
+            </div>
+
+            <!-- Сетка серверов -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                
+                <!-- Сервер 1 -->
+                <div class="bg-rust-surface border border-rust-border hover:border-rust-accent/60 rounded-2xl p-6 transition-all duration-300 flex flex-col justify-between group">
+                    <div>
+                        <div class="flex items-start justify-between gap-3 mb-4">
+                            <div>
+                                <span class="inline-block px-2.5 py-1 rounded-md bg-rust-accent/15 text-rust-accent text-xs font-bold uppercase tracking-wider mb-2">Хит сезона</span>
+                                <h3 class="font-display text-xl text-white group-hover:text-rust-accent transition-colors">RUST ZONE #1 | X2 MAX3</h3>
+                            </div>
+                            <span class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-green-500/10 text-green-400 text-xs font-semibold shrink-0">
+                                <span class="w-2 h-2 rounded-full bg-green-500"></span> Online
+                            </span>
+                        </div>
+
+                        <p class="text-sm text-rust-muted mb-5">
+                            Идеальный баланс добычи X2, ускоренная плавка, ограничение команды до 3 человек.
+                        </p>
+
+                        <!-- Прогресс-бар онлайна -->
+                        <div class="mb-5">
+                            <div class="flex justify-between text-sm mb-1.5">
+                                <span class="text-rust-muted">Игроков онлайн</span>
+                                <span class="font-bold text-white">184 <span class="text-rust-muted font-normal">/ 250</span></span>
+                            </div>
+                            <div class="w-full bg-rust-bg rounded-full h-2.5 overflow-hidden border border-rust-border/50">
+                                <div class="bg-gradient-to-r from-rust-accent to-orange-500 h-full rounded-full" style="width: 73.6%"></div>
+                            </div>
+                        </div>
+
+                        <!-- Детали сервера -->
+                        <div class="space-y-2 text-xs sm:text-sm border-t border-rust-border pt-4 mb-6">
+                            <div class="flex justify-between">
+                                <span class="text-rust-muted"><i class="fa-solid fa-map-location-dot w-5 text-rust-accent"></i> Карта:</span>
+                                <span class="text-gray-200 font-medium">Procedural 4000</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-rust-muted"><i class="fa-solid fa-calendar-day w-5 text-rust-accent"></i> Последний вайп:</span>
+                                <span class="text-gray-200 font-medium">2 дня назад</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-rust-muted"><i class="fa-solid fa-server w-5 text-rust-accent"></i> Адрес:</span>
+                                <span class="text-gray-200 font-mono">play.rustzone.ru:28015</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button onclick="copyIP('connect play.rustzone.ru:28015', 'X2 MAX3')" class="w-full py-3 rounded-xl bg-rust-accent hover:bg-rust-accentHover text-white font-semibold text-sm btn-rust-glow flex items-center justify-center gap-2">
+                        <i class="fa-regular fa-copy"></i> Скопировать IP
+                    </button>
+                </div>
+
+                <!-- Сервер 2 -->
+                <div class="bg-rust-surface border border-rust-border hover:border-rust-accent/60 rounded-2xl p-6 transition-all duration-300 flex flex-col justify-between group">
+                    <div>
+                        <div class="flex items-start justify-between gap-3 mb-4">
+                            <div>
+                                <span class="inline-block px-2.5 py-1 rounded-md bg-orange-500/15 text-orange-400 text-xs font-bold uppercase tracking-wider mb-2">Динамичный PvP</span>
+                                <h3 class="font-display text-xl text-white group-hover:text-rust-accent transition-colors">RUST ZONE #2 | X5 SOLO/DUO</h3>
+                            </div>
+                            <span class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-green-500/10 text-green-400 text-xs font-semibold shrink-0">
+                                <span class="w-2 h-2 rounded-full bg-green-500"></span> Online
+                            </span>
+                        </div>
+
+                        <p class="text-sm text-rust-muted mb-5">
+                            Высокие рейты X5, телепорты, киты, мгновенный крафт. Отлично подходит для быстрых рейдов.
+                        </p>
+
+                        <!-- Прогресс-бар онлайна -->
+                        <div class="mb-5">
+                            <div class="flex justify-between text-sm mb-1.5">
+                                <span class="text-rust-muted">Игроков онлайн</span>
+                                <span class="font-bold text-white">142 <span class="text-rust-muted font-normal">/ 200</span></span>
+                            </div>
+                            <div class="w-full bg-rust-bg rounded-full h-2.5 overflow-hidden border border-rust-border/50">
+                                <div class="bg-gradient-to-r from-rust-accent to-orange-500 h-full rounded-full" style="width: 71%"></div>
+                            </div>
+                        </div>
+
+                        <!-- Детали сервера -->
+                        <div class="space-y-2 text-xs sm:text-sm border-t border-rust-border pt-4 mb-6">
+                            <div class="flex justify-between">
+                                <span class="text-rust-muted"><i class="fa-solid fa-map-location-dot w-5 text-rust-accent"></i> Карта:</span>
+                                <span class="text-gray-200 font-medium">Barren Custom 3500</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-rust-muted"><i class="fa-solid fa-calendar-day w-5 text-rust-accent"></i> Последний вайп:</span>
+                                <span class="text-gray-200 font-medium">Вчера в 16:00</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-rust-muted"><i class="fa-solid fa-server w-5 text-rust-accent"></i> Адрес:</span>
+                                <span class="text-gray-200 font-mono">x5.rustzone.ru:28016</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button onclick="copyIP('connect x5.rustzone.ru:28016', 'X5 SOLO/DUO')" class="w-full py-3 rounded-xl bg-rust-card hover:bg-rust-accent border border-rust-border hover:border-rust-accent text-white font-semibold text-sm transition-all flex items-center justify-center gap-2">
+                        <i class="fa-regular fa-copy"></i> Скопировать IP
+                    </button>
+                </div>
+
+                <!-- Сервер 3 -->
+                <div class="bg-rust-surface border border-rust-border hover:border-rust-accent/60 rounded-2xl p-6 transition-all duration-300 flex flex-col justify-between group">
+                    <div>
+                        <div class="flex items-start justify-between gap-3 mb-4">
+                            <div>
+                                <span class="inline-block px-2.5 py-1 rounded-md bg-gray-500/20 text-gray-300 text-xs font-bold uppercase tracking-wider mb-2">Хардкор</span>
+                                <h3 class="font-display text-xl text-white group-hover:text-rust-accent transition-colors">RUST ZONE #3 | CLASSIC VANILLA</h3>
+                            </div>
+                            <span class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-green-500/10 text-green-400 text-xs font-semibold shrink-0">
+                                <span class="w-2 h-2 rounded-full bg-green-500"></span> Online
+                            </span>
+                        </div>
+
+                        <p class="text-sm text-rust-muted mb-5">
+                            Чистая классика X1 без модификаций геймплея. Только хардкорное выживание и честные сражения.
+                        </p>
+
+                        <!-- Прогресс-бар онлайна -->
+                        <div class="mb-5">
+                            <div class="flex justify-between text-sm mb-1.5">
+                                <span class="text-rust-muted">Игроков онлайн</span>
+                                <span class="font-bold text-white">86 <span class="text-rust-muted font-normal">/ 200</span></span>
+                            </div>
+                            <div class="w-full bg-rust-bg rounded-full h-2.5 overflow-hidden border border-rust-border/50">
+                                <div class="bg-gradient-to-r from-rust-accent to-orange-500 h-full rounded-full" style="width: 43%"></div>
+                            </div>
+                        </div>
+
+                        <!-- Детали сервера -->
+                        <div class="space-y-2 text-xs sm:text-sm border-t border-rust-border pt-4 mb-6">
+                            <div class="flex justify-between">
+                                <span class="text-rust-muted"><i class="fa-solid fa-map-location-dot w-5 text-rust-accent"></i> Карта:</span>
+                                <span class="text-gray-200 font-medium">Procedural 4250</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-rust-muted"><i class="fa-solid fa-calendar-day w-5 text-rust-accent"></i> Последний вайп:</span>
+                                <span class="text-gray-200 font-medium">5 дней назад</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-rust-muted"><i class="fa-solid fa-server w-5 text-rust-accent"></i> Адрес:</span>
+                                <span class="text-gray-200 font-mono">classic.rustzone.ru:28017</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button onclick="copyIP('connect classic.rustzone.ru:28017', 'CLASSIC VANILLA')" class="w-full py-3 rounded-xl bg-rust-card hover:bg-rust-accent border border-rust-border hover:border-rust-accent text-white font-semibold text-sm transition-all flex items-center justify-center gap-2">
+                        <i class="fa-regular fa-copy"></i> Скопировать IP
+                    </button>
+                </div>
+
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== ИНТЕРАКТИВНЫЙ КАЛЬКУЛЯТОР РЕЙДОВ ==================== -->
+    <section id="calculator" class="py-20 bg-rust-surface/50 border-b border-rust-border">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <!-- Заголовок -->
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between mb-10 gap-4">
+                <div>
+                    <span class="text-xs uppercase tracking-widest text-rust-accent font-bold">Инструмент рейдера</span>
+                    <h2 class="font-display text-3xl sm:text-4xl text-white mt-1 uppercase">Калькулятор рейдов</h2>
+                    <p class="text-rust-muted text-sm sm:text-base mt-2">
+                        Укажите количество стен и дверей, чтобы точно рассчитать необходимое количество взрывчатки, серы и угля.
+                    </p>
+                </div>
+                <button onclick="resetCalculator()" class="self-start sm:self-auto px-5 py-2.5 rounded-xl bg-rust-card hover:bg-red-900/40 border border-rust-border hover:border-red-500/50 text-gray-300 hover:text-white font-semibold text-sm transition-all flex items-center gap-2">
+                    <i class="fa-solid fa-rotate-left text-rust-accent"></i> Сбросить всё
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+                
+                <!-- Левая часть: Выбор объектов (Стены и Двери) -->
+                <div class="lg:col-span-7 space-y-6">
+                    <!-- Категория: Стены -->
+                    <div>
+                        <h3 class="text-xs uppercase tracking-wider text-rust-muted font-bold mb-3 flex items-center gap-2">
+                            <i class="fa-solid fa-cubes text-rust-accent"></i> Строительные блоки (Стены)
+                        </h3>
+                        <div id="walls-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                            <!-- Генерируется через JS -->
+                        </div>
+                    </div>
+
+                    <!-- Категория: Двери -->
+                    <div>
+                        <h3 class="text-xs uppercase tracking-wider text-rust-muted font-bold mb-3 flex items-center gap-2">
+                            <i class="fa-solid fa-door-closed text-rust-accent"></i> Двери и проёмы
+                        </h3>
+                        <div id="doors-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                            <!-- Генерируется через JS -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Правая часть: Результаты расчета -->
+                <div class="lg:col-span-5 lg:sticky lg:top-24">
+                    <div class="bg-rust-surface border border-rust-border rounded-2xl p-6 shadow-2xl">
+                        <div class="flex items-center justify-between border-b border-rust-border pb-4 mb-5">
+                            <div>
+                                <h3 class="font-display text-xl text-white uppercase">Итоги расчета</h3>
+                                <p class="text-xs text-rust-muted mt-0.5">Выбрано объектов: <span id="total-targets-count" class="text-white font-bold">0</span></p>
+                            </div>
+                            <div class="w-10 h-10 rounded-lg bg-rust-accent/15 text-rust-accent flex items-center justify-center">
+                                <i class="fa-solid fa-fire-flame-curved text-lg"></i>
+                            </div>
+                        </div>
+
+                        <!-- Выбор основного способа рейда (для точного вывода серы/угля) -->
+                        <div class="mb-5">
+                            <label class="text-xs uppercase tracking-wider text-rust-muted font-semibold block mb-2">Способ рейда (для расчета ресурсов):</label>
+                            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2" id="raid-method-tabs">
+                                <button onclick="setRaidMethod('rockets')" data-method="rockets" class="method-tab px-2 py-2 rounded-lg text-xs font-semibold border transition-all bg-rust-accent text-white border-rust-accent">
+                                    Ракеты
+                                </button>
+                                <button onclick="setRaidMethod('c4')" data-method="c4" class="method-tab px-2 py-2 rounded-lg text-xs font-semibold border transition-all bg-rust-card text-gray-300 border-rust-border hover:border-rust-accent/50">
+                                    C4
+                                </button>
+                                <button onclick="setRaidMethod('explo')" data-method="explo" class="method-tab px-2 py-2 rounded-lg text-xs font-semibold border transition-all bg-rust-card text-gray-300 border-rust-border hover:border-rust-accent/50">
+                                    Разрывные
+                                </button>
+                                <button onclick="setRaidMethod('satchels')" data-method="satchels" class="method-tab px-2 py-2 rounded-lg text-xs font-semibold border transition-all bg-rust-card text-gray-300 border-rust-border hover:border-rust-accent/50">
+                                    Бобовые
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Карточки взрывчатки -->
+                        <div class="grid grid-cols-2 gap-3 mb-6">
+                            <!-- Ракеты -->
+                            <div id="card-rockets" class="bg-rust-bg border border-rust-accent/60 rounded-xl p-3.5 transition-all">
+                                <div class="flex items-center justify-between mb-1">
+                                    <span class="text-xs text-rust-muted font-medium">Ракеты</span>
+                                    <i class="fa-solid fa-rocket text-rust-accent text-sm"></i>
+                                </div>
+                                <div id="res-rockets" class="font-display text-2xl text-white">0</div>
+                                <div class="text-[11px] text-rust-muted mt-1">1 400 серы / шт</div>
+                            </div>
+
+                            <!-- C4 -->
+                            <div id="card-c4" class="bg-rust-bg border border-rust-border rounded-xl p-3.5 transition-all">
+                                <div class="flex items-center justify-between mb-1">
+                                    <span class="text-xs text-rust-muted font-medium">Заряд C4</span>
+                                    <i class="fa-solid fa-stopwatch text-orange-400 text-sm"></i>
+                                </div>
+                                <div id="res-c4" class="font-display text-2xl text-white">0</div>
+                                <div class="text-[11px] text-rust-muted mt-1">2 200 серы / шт</div>
+                            </div>
+
+                            <!-- Разрывные патроны -->
+                            <div id="card-explo" class="bg-rust-bg border border-rust-border rounded-xl p-3.5 transition-all">
+                                <div class="flex items-center justify-between mb-1">
+                                    <span class="text-xs text-rust-muted font-medium">Разрывные 5.56</span>
+                                    <i class="fa-solid fa-crosshairs text-yellow-400 text-sm"></i>
+                                </div>
+                                <div id="res-explo" class="font-display text-2xl text-white">0</div>
+                                <div class="text-[11px] text-rust-muted mt-1">25 серы / шт</div>
+                            </div>
+
+                            <!-- Бобовые гранаты -->
+                            <div id="card-satchels" class="bg-rust-bg border border-rust-border rounded-xl p-3.5 transition-all">
+                                <div class="flex items-center justify-between mb-1">
+                                    <span class="text-xs text-rust-muted font-medium">Бобовые гранаты</span>
+                                    <i class="fa-solid fa-bomb text-gray-400 text-sm"></i>
+                                </div>
+                                <div id="res-satchels" class="font-display text-2xl text-white">0</div>
+                                <div class="text-[11px] text-rust-muted mt-1">480 серы / шт</div>
+                            </div>
+                        </div>
+
+                        <!-- Итоговые ресурсы (Сера и Уголь) -->
+                        <div class="bg-rust-card border border-rust-border rounded-xl p-4 space-y-3">
+                            <div class="text-xs uppercase tracking-wider text-rust-muted font-bold flex items-center justify-between">
+                                <span>Необходимые ресурсы</span>
+                                <span id="active-method-label" class="text-rust-accent">Для ракет</span>
+                            </div>
+
+                            <div class="flex items-center justify-between p-3 rounded-lg bg-rust-bg border border-rust-border/70">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-9 h-9 rounded-lg bg-yellow-500/15 text-rust-sulfur flex items-center justify-center">
+                                        <i class="fa-solid fa-gem"></i>
+                                    </div>
+                                    <div>
+                                        <div class="text-sm font-semibold text-white">Сера (Sulfur)</div>
+                                        <div class="text-[11px] text-rust-muted">Переплавленная</div>
+                                    </div>
+                                </div>
+                                <div id="res-sulfur" class="font-display text-xl text-rust-sulfur">0</div>
+                            </div>
+
+                            <div class="flex items-center justify-between p-3 rounded-lg bg-rust-bg border border-rust-border/70">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-9 h-9 rounded-lg bg-gray-500/20 text-gray-300 flex items-center justify-center">
+                                        <i class="fa-solid fa-fire"></i>
+                                    </div>
+                                    <div>
+                                        <div class="text-sm font-semibold text-white">Уголь (Charcoal)</div>
+                                        <div class="text-[11px] text-rust-muted">Для крафта пороха</div>
+                                    </div>
+                                </div>
+                                <div id="res-charcoal" class="font-display text-xl text-gray-200">0</div>
+                            </div>
+                        </div>
+
+                        <p class="text-[11px] text-rust-muted mt-4 text-center">
+                            * Расчеты приведены для прямой стороны стен (Hard Side) и стандартных значений урона Rust.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== МАГАЗИН ПРИВИЛЕГИЙ (ДОНАТ) ==================== -->
+    <section id="shop" class="py-20 bg-rust-bg border-b border-rust-border">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center max-w-2xl mx-auto mb-14">
+                <span class="text-xs uppercase tracking-widest text-rust-accent font-bold">Поддержка проекта</span>
+                <h2 class="font-display text-3xl sm:text-4xl text-white mt-1 uppercase">Магазин привилегий</h2>
+                <p class="text-rust-muted text-sm sm:text-base mt-3">
+                    Все привилегии выдаются автоматически сразу после оплаты и действуют 30 дней на выбранном сервере.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-7 items-stretch">
+                
+                <!-- Пакет VIP -->
+                <div class="bg-rust-surface border border-rust-border rounded-2xl p-7 flex flex-col justify-between hover:border-gray-500 transition-all">
+                    <div>
+                        <div class="flex items-center justify-between mb-4">
+                            <span class="px-3 py-1 rounded-lg bg-blue-500/15 text-blue-400 font-display text-sm tracking-wider">VIP</span>
+                            <span class="text-xs text-rust-muted">На 30 дней</span>
+                        </div>
+                        <div class="mb-6">
+                            <span class="font-display text-4xl text-white">299 ₽</span>
+                            <span class="text-rust-muted text-sm"> / мес</span>
+                        </div>
+                        <ul class="space-y-3 text-sm text-gray-300 mb-8">
+                            <li class="flex items-start gap-2.5">
+                                <i class="fa-solid fa-check text-rust-accent mt-1"></i>
+                                <span>Набор <strong>/kit vip</strong> (раз в 12 часов): револьвер, одежда, медикаменты</span>
+                            </li>
+                            <li class="flex items-start gap-2.5">
+                                <i class="fa-solid fa-check text-rust-accent mt-1"></i>
+                                <span>Ускоренная переплавка ресурсов <strong>x1.5</strong></span>
+                            </li>
+                            <li class="flex items-start gap-2.5">
+                                <i class="fa-solid fa-check text-rust-accent mt-1"></i>
+                                <span>Доступ к <strong>/skinbox</strong> (бесплатные скины на предметы)</span>
+                            </li>
+                            <li class="flex items-start gap-2.5">
+                                <i class="fa-solid fa-check text-rust-accent mt-1"></i>
+                                <span>Приоритетный вход без очереди</span>
+                            </li>
+                        </ul>
+                    </div>
+                    <button onclick="openShopModal('VIP', '299 ₽', 'Набор /kit vip, ускоренная плавка x1.5, доступ к /skinbox и вход без очереди на 30 дней.')" class="w-full py-3 rounded-xl bg-rust-card hover:bg-rust-border border border-rust-border text-white font-semibold text-sm transition-colors">
+                        Подробнее / Купить
+                    </button>
+                </div>
+
+                <!-- Пакет PREMIUM (Популярный) -->
+                <div class="bg-rust-surface border-2 border-rust-accent rounded-2xl p-7 flex flex-col justify-between relative shadow-2xl transform md:-translate-y-2">
+                    <div class="absolute -top-3.5 left-1/2 -translate-x-1/2 px-4 py-1 rounded-full bg-rust-accent text-white text-xs font-bold uppercase tracking-wider shadow-lg">
+                        Выбор игроков
+                    </div>
+                    <div>
+                        <div class="flex items-center justify-between mb-4 mt-1">
+                            <span class="px-3 py-1 rounded-lg bg-rust-accent/20 text-rust-accent font-display text-sm tracking-wider">PREMIUM</span>
+                            <span class="text-xs text-rust-muted">На 30 дней</span>
+                        </div>
+                        <div class="mb-6">
+                            <span class="font-display text-4xl text-white">599 ₽</span>
+                            <span class="text-rust-muted text-sm"> / мес</span>
+                        </div>
+                        <ul class="space-y-3 text-sm text-gray-200 mb-8">
+                            <li class="flex items-start gap-2.5">
+                                <i class="fa-solid fa-check text-rust-accent mt-1"></i>
+                                <span>Все возможности пакета <strong>VIP</strong></span>
+                            </li>
+                            <li class="flex items-start gap-2.5">
+                                <i class="fa-solid fa-check text-rust-accent mt-1"></i>
+                                <span>Набор <strong>/kit premium</strong>: Томпсон, дорожная броня, шприцы, ресурсы</span>
+                            </li>
+                            <li class="flex items-start gap-2.5">
+                                <i class="fa-solid fa-check text-rust-accent mt-1"></i>
+                                <span>Увеличенный рюкзак <strong>(/backpack)</strong> на 18 слотов</span>
+                            </li>
+                            <li class="flex items-start gap-2.5">
+                                <i class="fa-solid fa-check text-rust-accent mt-1"></i>
+                                <span>Автоматический апгрейд построек <strong>(/bgrade)</strong></span>
+                            </li>
+                            <li class="flex items-start gap-2.5">
+                                <i class="fa-solid fa-check text-rust-accent mt-1"></i>
+                                <span>Уникальный префикс в чате [PREMIUM]</span>
+                            </li>
+                        </ul>
+                    </div>
+                    <button onclick="openShopModal('PREMIUM', '599 ₽', 'Все функции VIP + /kit premium, рюкзак на 18 слотов, /bgrade и уникальный префикс на 30 дней.')" class="w-full py-3.5 rounded-xl bg-rust-accent hover:bg-rust-accentHover text-white font-semibold text-sm btn-rust-glow">
+                        Подробнее / Купить
+                    </button>
+                </div>
+
+                <!-- Пакет ELITE -->
+                <div class="bg-rust-surface border border-rust-border rounded-2xl p-7 flex flex-col justify-between hover:border-yellow-500/60 transition-all">
+                    <div>
+                        <div class="flex items-center justify-between mb-4">
+                            <span class="px-3 py-1 rounded-lg bg-yellow-500/15 text-yellow-400 font-display text-sm tracking-wider">ELITE</span>
+                            <span class="text-xs text-rust-muted">На 30 дней</span>
+                        </div>
+                        <div class="mb-6">
+                            <span class="font-display text-4xl text-white">999 ₽</span>
+                            <span class="text-rust-muted text-sm"> / мес</span>
+                        </div>
+                        <ul class="space-y-3 text-sm text-gray-300 mb-8">
+                            <li class="flex items-start gap-2.5">
+                                <i class="fa-solid fa-check text-rust-accent mt-1"></i>
+                                <span>Все возможности пакета <strong>PREMIUM</strong></span>
+                            </li>
+                            <li class="flex items-start gap-2.5">
+                                <i class="fa-solid fa-check text-rust-accent mt-1"></i>
+                                <span>Набор <strong>/kit elite</strong>: AK-47, МВК сет, 2x C4 (раз в 24 часа)</span>
+                            </li>
+                            <li class="flex items-start gap-2.5">
+                                <i class="fa-solid fa-check text-rust-accent mt-1"></i>
+                                <span>Огромный рюкзак на <strong>30 слотов</strong></span>
+                            </li>
+                            <li class="flex items-start gap-2.5">
+                                <i class="fa-solid fa-check text-rust-accent mt-1"></i>
+                                <span>Карманный переработчик <strong>(/rec)</strong> с перезарядкой</span>
+                            </li>
+                            <li class="flex items-start gap-2.5">
+                                <i class="fa-solid fa-check text-rust-accent mt-1"></i>
+                                <span>Ускорение крафта на <strong>50%</strong></span>
+                            </li>
+                        </ul>
+                    </div>
+                    <button onclick="openShopModal('ELITE', '999 ₽', 'Максимальный пакет: /kit elite с AK-47, рюкзак 30 слотов, карманный переработчик и ускорение крафта на 30 дней.')" class="w-full py-3 rounded-xl bg-rust-card hover:bg-rust-border border border-rust-border text-white font-semibold text-sm transition-colors">
+                        Подробнее / Купить
+                    </button>
+                </div>
+
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== ПРАВИЛА И FAQ ==================== -->
+    <section id="rules" class="py-20 bg-rust-surface/40 border-b border-rust-border">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-12">
+                <span class="text-xs uppercase tracking-widest text-rust-accent font-bold">База знаний</span>
+                <h2 class="font-display text-3xl sm:text-4xl text-white mt-1 uppercase">Правила и FAQ</h2>
+            </div>
+
+            <!-- Аккордеон -->
+            <div class="space-y-3" id="faq-accordion">
+                
+                <div class="accordion-item active bg-rust-surface border border-rust-border rounded-xl overflow-hidden">
+                    <button onclick="toggleAccordion(this)" class="w-full px-6 py-4 text-left flex items-center justify-between gap-4 hover:bg-rust-card/50 transition-colors">
+                        <span class="font-semibold text-white text-sm sm:text-base">1. Запрещено использование читов, макросов и стороннего ПО</span>
+                        <i class="fa-solid fa-chevron-down accordion-icon text-rust-muted transition-transform duration-300"></i>
+                    </button>
+                    <div class="accordion-content px-6">
+                        <p class="pb-5 text-sm text-rust-muted leading-relaxed">
+                            Любое использование читов, скриптов на отдачу (макросов), багов игры или намеренная игра в команде с читером карается перманентной блокировкой (баном) на всех серверах комплекса RUST ZONE без права разбана.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="accordion-item bg-rust-surface border border-rust-border rounded-xl overflow-hidden">
+                    <button onclick="toggleAccordion(this)" class="w-full px-6 py-4 text-left flex items-center justify-between gap-4 hover:bg-rust-card/50 transition-colors">
+                        <span class="font-semibold text-white text-sm sm:text-base">2. Лимит игроков в команде (MAX3 / SOLO-DUO)</span>
+                        <i class="fa-solid fa-chevron-down accordion-icon text-rust-muted transition-transform duration-300"></i>
+                    </button>
+                    <div class="accordion-content px-6">
+                        <p class="pb-5 text-sm text-rust-muted leading-relaxed">
+                            На серверах с ограничением команды строго запрещено объединяться в союзы (альянсы), совместно рейдить или обороняться, если общее число участников превышает лимит сервера. За нарушение выдается бан всей команде на 7 дней.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="accordion-item bg-rust-surface border border-rust-border rounded-xl overflow-hidden">
+                    <button onclick="toggleAccordion(this)" class="w-full px-6 py-4 text-left flex items-center justify-between gap-4 hover:bg-rust-card/50 transition-colors">
+                        <span class="font-semibold text-white text-sm sm:text-base">3. Как часто происходят вайпы на серверах?</span>
+                        <i class="fa-solid fa-chevron-down accordion-icon text-rust-muted transition-transform duration-300"></i>
+                    </button>
+                    <div class="accordion-content px-6">
+                        <p class="pb-5 text-sm text-rust-muted leading-relaxed">
+                            Вайп карты на серверах X2 MAX3 и X5 SOLO/DUO проходит каждую неделю по четвергам в 16:00 по МСК. Глобальный вайп (включая чертежи) проводится в первый четверг каждого месяца одновременно с выходом официального обновления Rust.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="accordion-item bg-rust-surface border border-rust-border rounded-xl overflow-hidden">
+                    <button onclick="toggleAccordion(this)" class="w-full px-6 py-4 text-left flex items-center justify-between gap-4 hover:bg-rust-card/50 transition-colors">
+                        <span class="font-semibold text-white text-sm sm:text-base">4. Как подключиться к серверу через IP?</span>
+                        <i class="fa-solid fa-chevron-down accordion-icon text-rust-muted transition-transform duration-300"></i>
+                    </button>
+                    <div class="accordion-content px-6">
+                        <p class="pb-5 text-sm text-rust-muted leading-relaxed">
+                            Нажмите кнопку «Скопировать IP» на карточке нужного сервера, зайдите в игру Rust, нажмите клавишу <kbd class="px-1.5 py-0.5 rounded bg-rust-bg border border-rust-border text-gray-200 text-xs">F1</kbd> для открытия консоли, вставьте скопированную команду (<kbd class="px-1.5 py-0.5 rounded bg-rust-bg border border-rust-border text-gray-200 text-xs">Ctrl+V</kbd>) и нажмите Enter.
+                        </p>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== ФУТЕР ==================== -->
+    <footer class="bg-rust-bg py-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col md:flex-row items-center justify-between gap-6 pb-8 border-b border-rust-border">
+                <div class="flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-lg bg-rust-accent flex items-center justify-center">
+                        <i class="fa-solid fa-radiation text-white"></i>
+                    </div>
+                    <span class="font-display text-xl text-white tracking-wider">RUST <span class="text-rust-accent">ZONE</span></span>
+                </div>
+
+                <!-- Соцсети -->
+                <div class="flex items-center gap-3">
+                    <a href="#footer" onclick="showToast('Ссылка на Discord скопирована: discord.gg/rustzone', 'info'); return false;" class="w-10 h-10 rounded-xl bg-rust-surface border border-rust-border hover:border-rust-accent hover:text-rust-accent flex items-center justify-center text-gray-300 transition-all" aria-label="Discord">
+                        <i class="fa-brands fa-discord text-lg"></i>
+                    </a>
+                    <a href="#footer" onclick="showToast('Группа ВКонтакте: vk.com/rustzone_official', 'info'); return false;" class="w-10 h-10 rounded-xl bg-rust-surface border border-rust-border hover:border-rust-accent hover:text-rust-accent flex items-center justify-center text-gray-300 transition-all" aria-label="VK">
+                        <i class="fa-brands fa-vk text-lg"></i>
+                    </a>
+                    <a href="#footer" onclick="showToast('Сообщество Steam: steamcommunity.com/groups/rustzone', 'info'); return false;" class="w-10 h-10 rounded-xl bg-rust-surface border border-rust-border hover:border-rust-accent hover:text-rust-accent flex items-center justify-center text-gray-300 transition-all" aria-label="Steam">
+                        <i class="fa-brands fa-steam text-lg"></i>
+                    </a>
+                </div>
+            </div>
+
+            <div class="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-rust-muted">
+                <p>&copy; 2026 RUST ZONE. Все права защищены. Не является официальным продуктом Facepunch Studios.</p>
+                <div class="flex gap-5">
+                    <a href="#rules" class="hover:text-gray-200 transition-colors">Пользовательское соглашение</a>
+                    <a href="#shop" class="hover:text-gray-200 transition-colors">Оферта</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- ==================== МОДАЛЬНОЕ ОКНО ПОКУПКИ (ДЕМО) ==================== -->
+    <div id="shop-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+        <div class="bg-rust-surface border border-rust-border rounded-2xl max-w-md w-full p-6 sm:p-7 shadow-2xl relative">
+            <button onclick="closeShopModal()" class="absolute top-4 right-4 w-8 h-8 rounded-lg bg-rust-card hover:bg-rust-border text-gray-400 hover:text-white flex items-center justify-center transition-colors">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+
+            <div class="flex items-center gap-3 mb-4">
+                <div class="w-10 h-10 rounded-xl bg-rust-accent/20 text-rust-accent flex items-center justify-center">
+                    <i class="fa-solid fa-cart-shopping"></i>
+                </div>
+                <div>
+                    <h3 class="font-display text-xl text-white" id="modal-pkg-title">Пакет PREMIUM</h3>
+                    <p class="text-sm font-bold text-rust-accent" id="modal-pkg-price">599 ₽</p>
+                </div>
+            </div>
+
+            <p id="modal-pkg-desc" class="text-sm text-rust-muted mb-5 bg-rust-bg p-3.5 rounded-xl border border-rust-border"></p>
+
+            <form id="shop-form" onsubmit="handleShopSubmit(event)" class="space-y-4">
+                <div>
+                    <label for="steam-id-input" class="block text-xs uppercase tracking-wider text-gray-300 font-semibold mb-1.5">Ваш SteamID64</label>
+                    <input type="text" id="steam-id-input" required placeholder="Например: 76561198000000000" class="w-full px-4 py-2.5 rounded-xl bg-rust-bg border border-rust-border focus:border-rust-accent focus:outline-none text-white text-sm font-mono">
+                </div>
+
+                <div>
+                    <label for="server-select" class="block text-xs uppercase tracking-wider text-gray-300 font-semibold mb-1.5">Выберите сервер</label>
+                    <select id="server-select" class="w-full px-4 py-2.5 rounded-xl bg-rust-bg border border-rust-border focus:border-rust-accent focus:outline-none text-white text-sm">
+                        <option value="X2 MAX3">RUST ZONE #1 | X2 MAX3</option>
+                        <option value="X5 SOLO/DUO">RUST ZONE #2 | X5 SOLO/DUO</option>
+                        <option value="CLASSIC VANILLA">RUST ZONE #3 | CLASSIC VANILLA</option>
+                    </select>
+                </div>
+
+                <button type="submit" class="w-full py-3.5 rounded-xl bg-rust-accent hover:bg-rust-accentHover text-white font-semibold text-sm btn-rust-glow mt-2">
+                    Перейти к оплате (Демо)
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== JAVASCRIPT ЛОГИКА ==================== -->
+    <script>
+        /* --------------------------------------------------------------------------
+           1. СИСТЕМА УВЕДОМЛЕНИЙ (TOAST)
+        -------------------------------------------------------------------------- */
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            const icon = type === 'success' 
+                ? '<i class="fa-solid fa-circle-check text-green-400 text-lg"></i>' 
+                : '<i class="fa-solid fa-circle-info text-rust-accent text-lg"></i>';
+
+            toast.className = 'pointer-events-auto flex items-center gap-3 bg-rust-surface border border-rust-border text-white px-4 py-3 rounded-xl shadow-2xl transform transition-all duration-300 translate-y-4 opacity-0 max-w-sm';
+            toast.innerHTML = `${icon}<span class="text-sm font-medium">${message}</span>`;
+
+            container.appendChild(toast);
+
+            // Плавное появление
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-4', 'opacity-0');
+            });
+
+            // Автоматическое удаление
+            setTimeout(() => {
+                toast.classList.add('translate-y-2', 'opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        /* --------------------------------------------------------------------------
+           2. КОПИРОВАНИЕ IP-АДРЕСА (СОВМЕСТИМО С IFRAME)
+        -------------------------------------------------------------------------- */
+        function copyIP(command, serverName) {
+            try {
+                const tempInput = document.createElement('textarea');
+                tempInput.value = command;
+                tempInput.style.position = 'fixed';
+                tempInput.style.opacity = '0';
+                document.body.appendChild(tempInput);
+                tempInput.select();
+                document.execCommand('copy');
+                document.body.removeChild(tempInput);
+                showToast(`IP сервера ${serverName} скопирован! Вставьте в консоль (F1).`);
+            } catch (err) {
+                showToast(`Команда: ${command}`, 'info');
+            }
+        }
+
+        /* --------------------------------------------------------------------------
+           3. МОБИЛЬНОЕ МЕНЮ
+        -------------------------------------------------------------------------- */
+        const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+        const mobileMenu = document.getElementById('mobile-menu');
+
+        mobileMenuBtn.addEventListener('click', () => {
+            mobileMenu.classList.toggle('hidden');
+        });
+
+        document.querySelectorAll('.mobile-link').forEach(link => {
+            link.addEventListener('click', () => mobileMenu.classList.add('hidden'));
+        });
+
+        /* --------------------------------------------------------------------------
+           4. ЖИВОЙ ТАЙМЕР ДО СЛЕДУЮЩЕГО ВАЙПА (ЧЕТВЕРГ 16:00)
+        -------------------------------------------------------------------------- */
+        function getNextThursdayWipe() {
+            const now = new Date();
+            const target = new Date(now);
+            const dayOfWeek = now.getDay(); // 0 = Вс, 4 = Чт
+            let daysUntilThursday = (4 - dayOfWeek + 7) % 7;
+            
+            target.setHours(16, 0, 0, 0);
+            if (daysUntilThursday === 0 && now >= target) {
+                daysUntilThursday = 7;
+            }
+            target.setDate(now.getDate() + daysUntilThursday);
+            return target;
+        }
+
+        const wipeDate = getNextThursdayWipe();
+
+        function updateTimer() {
+            const now = new Date().getTime();
+            const diff = wipeDate.getTime() - now;
+
+            if (diff <= 0) {
+                document.getElementById('timer-days').textContent = '00';
+                document.getElementById('timer-hours').textContent = '00';
+                document.getElementById('timer-minutes').textContent = '00';
+                document.getElementById('timer-seconds').textContent = '00';
+                return;
+            }
+
+            const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+            const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+            const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+            const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+
+            document.getElementById('timer-days').textContent = String(days).padStart(2, '0');
+            document.getElementById('timer-hours').textContent = String(hours).padStart(2, '0');
+            document.getElementById('timer-minutes').textContent = String(minutes).padStart(2, '0');
+            document.getElementById('timer-seconds').textContent = String(seconds).padStart(2, '0');
+        }
+
+        setInterval(updateTimer, 1000);
+        updateTimer();
+
+        /* --------------------------------------------------------------------------
+           5. ИНТЕРАКТИВНЫЙ КАЛЬКУЛЯТОР РЕЙДОВ RUST
+        -------------------------------------------------------------------------- */
+        // Точные данные по прочности и взрывчатке из игры Rust
+        const raidTargets = [
+            // Стены
+            { id: 'wood_wall', type: 'wall', name: 'Деревянная стена', hp: 250, icon: 'fa-tree', color: 'text-amber-600', rockets: 2, c4: 1, explo: 49, satchels: 3 },
+            { id: 'stone_wall', type: 'wall', name: 'Каменная стена', hp: 500, icon: 'fa-cubes', color: 'text-gray-400', rockets: 4, c4: 2, explo: 185, satchels: 10 },
+            { id: 'metal_wall', type: 'wall', name: 'Железная стена', hp: 1000, icon: 'fa-shield-halved', color: 'text-slate-300', rockets: 8, c4: 4, explo: 400, satchels: 23 },
+            { id: 'hqm_wall', type: 'wall', name: 'МВК стена', hp: 2000, icon: 'fa-fort-awesome', color: 'text-cyan-400', rockets: 15, c4: 8, explo: 799, satchels: 46 },
+            // Двери
+            { id: 'wood_door', type: 'door', name: 'Деревянная дверь', hp: 200, icon: 'fa-door-closed', color: 'text-amber-500', rockets: 1, c4: 1, explo: 19, satchels: 2 },
+            { id: 'metal_door', type: 'door', name: 'Металлическая дверь', hp: 250, icon: 'fa-door-closed', color: 'text-slate-300', rockets: 2, c4: 1, explo: 63, satchels: 4 },
+            { id: 'garage_door', type: 'door', name: 'Гаражная дверь', hp: 600, icon: 'fa-warehouse', color: 'text-orange-400', rockets: 3, c4: 2, explo: 150, satchels: 9 },
+            { id: 'hqm_door', type: 'door', name: 'МВК дверь', hp: 1000, icon: 'fa-vault', color: 'text-cyan-400', rockets: 5, c4: 3, explo: 250, satchels: 15 }
+        ];
+
+        // Стоимость крафта 1 единицы взрывчатки (Сера и Уголь)
+        const explosiveCosts = {
+            rockets:  { label: 'Для ракет',     sulfur: 1400, charcoal: 1950 },
+            c4:       { label: 'Для C4',        sulfur: 2200, charcoal: 3000 },
+            explo:    { label: 'Для разрывных', sulfur: 25,   charcoal: 30 },
+            satchels: { label: 'Для бобовых',   sulfur: 480,  charcoal: 720 }
+        };
+
+        // Текущее состояние счетчиков и активного метода
+        const targetCounts = {};
+        raidTargets.forEach(t => targetCounts[t.id] = 0);
+        let activeRaidMethod = 'rockets';
+
+        // Рендер карточек объектов
+        function renderCalculatorTargets() {
+            const wallsGrid = document.getElementById('walls-grid');
+            const doorsGrid = document.getElementById('doors-grid');
+            wallsGrid.innerHTML = '';
+            doorsGrid.innerHTML = '';
+
+            raidTargets.forEach(item => {
+                const card = document.createElement('div');
+                card.className = 'bg-rust-surface border border-rust-border rounded-xl p-4 flex items-center justify-between gap-3 transition-colors hover:border-rust-border/80';
+                card.id = `target-card-${item.id}`;
+                card.innerHTML = `
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-10 h-10 rounded-lg bg-rust-bg border border-rust-border flex items-center justify-center shrink-0 ${item.color}">
+                            <i class="fa-solid ${item.icon} text-lg"></i>
+                        </div>
+                        <div class="truncate">
+                            <div class="text-sm font-semibold text-white truncate">${item.name}</div>
+                            <div class="text-xs text-rust-muted">${item.hp} HP</div>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <button onclick="updateTargetCount('${item.id}', -1)" aria-label="Уменьшить" class="w-8 h-8 rounded-lg bg-rust-bg hover:bg-rust-card border border-rust-border text-gray-300 hover:text-white flex items-center justify-center transition-colors">
+                            <i class="fa-solid fa-minus text-xs"></i>
+                        </button>
+                        <span id="count-${item.id}" class="w-7 text-center font-display text-base text-white">0</span>
+                        <button onclick="updateTargetCount('${item.id}', 1)" aria-label="Увеличить" class="w-8 h-8 rounded-lg bg-rust-accent/20 hover:bg-rust-accent border border-rust-accent/40 text-rust-accent hover:text-white flex items-center justify-center transition-colors">
+                            <i class="fa-solid fa-plus text-xs"></i>
+                        </button>
+                    </div>
+                `;
+
+                if (item.type === 'wall') {
+                    wallsGrid.appendChild(card);
+                } else {
+                    doorsGrid.appendChild(card);
+                }
+            });
+        }
+
+        // Изменение количества выбранного объекта
+        function updateTargetCount(id, delta) {
+            targetCounts[id] = Math.max(0, targetCounts[id] + delta);
+            document.getElementById(`count-${id}`).textContent = targetCounts[id];
+            
+            const card = document.getElementById(`target-card-${id}`);
+            if (targetCounts[id] > 0) {
+                card.classList.add('border-rust-accent/60', 'bg-rust-card/60');
+            } else {
+                card.classList.remove('border-rust-accent/60', 'bg-rust-card/60');
+            }
+
+            recalculateRaid();
+        }
+
+        // Переключение активного способа рейда для расчета ресурсов
+        function setRaidMethod(method) {
+            activeRaidMethod = method;
+
+            // Обновление стилей вкладок
+            document.querySelectorAll('.method-tab').forEach(btn => {
+                if (btn.dataset.method === method) {
+                    btn.className = 'method-tab px-2 py-2 rounded-lg text-xs font-semibold border transition-all bg-rust-accent text-white border-rust-accent';
+                } else {
+                    btn.className = 'method-tab px-2 py-2 rounded-lg text-xs font-semibold border transition-all bg-rust-card text-gray-300 border-rust-border hover:border-rust-accent/50';
+                }
+            });
+
+            // Подсветка активной карточки взрывчатки
+            ['rockets', 'c4', 'explo', 'satchels'].forEach(m => {
+                const card = document.getElementById(`card-${m}`);
+                if (m === method) {
+                    card.classList.add('border-rust-accent/60');
+                    card.classList.remove('border-rust-border');
+                } else {
+                    card.classList.remove('border-rust-accent/60');
+                    card.classList.add('border-rust-border');
+                }
+            });
+
+            recalculateRaid();
+        }
+
+        // Пересчет всех итогов
+        function recalculateRaid() {
+            let totalTargets = 0;
+            let totalRockets = 0;
+            let totalC4 = 0;
+            let totalExplo = 0;
+            let totalSatchels = 0;
+
+            raidTargets.forEach(item => {
+                const count = targetCounts[item.id];
+                if (count > 0) {
+                    totalTargets += count;
+                    totalRockets += item.rockets * count;
+                    totalC4 += item.c4 * count;
+                    totalExplo += item.explo * count;
+                    totalSatchels += item.satchels * count;
+                }
+            });
+
+            document.getElementById('total-targets-count').textContent = totalTargets;
+            document.getElementById('res-rockets').textContent = totalRockets.toLocaleString('ru-RU');
+            document.getElementById('res-c4').textContent = totalC4.toLocaleString('ru-RU');
+            document.getElementById('res-explo').textContent = totalExplo.toLocaleString('ru-RU');
+            document.getElementById('res-satchels').textContent = totalSatchels.toLocaleString('ru-RU');
+
+            // Расчет серы и угля для выбранного способа
+            const quantities = {
+                rockets: totalRockets,
+                c4: totalC4,
+                explo: totalExplo,
+                satchels: totalSatchels
+            };
+
+            const qty = quantities[activeRaidMethod];
+            const costInfo = explosiveCosts[activeRaidMethod];
+
+            document.getElementById('active-method-label').textContent = costInfo.label;
+            document.getElementById('res-sulfur').textContent = (qty * costInfo.sulfur).toLocaleString('ru-RU');
+            document.getElementById('res-charcoal').textContent = (qty * costInfo.charcoal).toLocaleString('ru-RU');
+        }
+
+        // Сброс калькулятора
+        function resetCalculator() {
+            raidTargets.forEach(item => {
+                targetCounts[item.id] = 0;
+                document.getElementById(`count-${item.id}`).textContent = '0';
+                const card = document.getElementById(`target-card-${item.id}`);
+                card.classList.remove('border-rust-accent/60', 'bg-rust-card/60');
+            });
+            recalculateRaid();
+            showToast('Калькулятор рейдов сброшен.', 'info');
+        }
+
+        // Инициализация калькулятора при загрузке
+        renderCalculatorTargets();
+        recalculateRaid();
+
+        /* --------------------------------------------------------------------------
+           6. МОДАЛЬНОЕ ОКНО МАГАЗИНА
+        -------------------------------------------------------------------------- */
+        const shopModal = document.getElementById('shop-modal');
+        let selectedPackageName = '';
+
+        function openShopModal(name, price, desc) {
+            selectedPackageName = name;
+            document.getElementById('modal-pkg-title').textContent = `Пакет ${name}`;
+            document.getElementById('modal-pkg-price').textContent = price;
+            document.getElementById('modal-pkg-desc').textContent = desc;
+            shopModal.classList.remove('hidden');
+            shopModal.classList.add('flex');
+        }
+
+        function closeShopModal() {
+            shopModal.classList.add('hidden');
+            shopModal.classList.remove('flex');
+        }
+
+        // Закрытие по клику на фон
+        shopModal.addEventListener('click', (e) => {
+            if (e.target === shopModal) closeShopModal();
+        });
+
+        function handleShopSubmit(e) {
+            e.preventDefault();
+            const steamId = document.getElementById('steam-id-input').value.trim();
+            const server = document.getElementById('server-select').value;
+            
+            if (steamId.length < 5) {
+                showToast('Введите корректный SteamID64.', 'info');
+                return;
+            }
+
+            closeShopModal();
+            document.getElementById('shop-form').reset();
+            showToast(`Демо-заказ на ${selectedPackageName} (${server}) для SteamID ${steamId} оформлен!`);
+        }
+
+        /* --------------------------------------------------------------------------
+           7. АККОРДЕОН ПРАВИЛ И FAQ
+        -------------------------------------------------------------------------- */
+        function toggleAccordion(button) {
+            const item = button.parentElement;
+            const isActive = item.classList.contains('active');
+
+            // Закрываем остальные пункты для аккуратного вида
+            document.querySelectorAll('.accordion-item').forEach(el => el.classList.remove('active'));
+
+            if (!isActive) {
+                item.classList.add('active');
+            }
+        }
+    </script>
+</body>
+</html>
